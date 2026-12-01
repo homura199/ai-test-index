@@ -9,15 +9,20 @@ const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)[1
 function page({ denied = false, sdkFailure = false, questionnaire = null } = {}) {
     const stats = { mic: 0, stopped: 0, auth: 0, sdk: 0, shown: 0, alerts: [] };
     const elements = {};
-    for (const id of ['className', 'studentId', 'sessionNum', 'input-group', 'loader-wrapper',
-        'login-box', 'coze-container', 'loading-text', 'button']) {
+    for (const id of ['className', 'studentId', 'login-form', 'input-group', 'loader-wrapper',
+        'login-box', 'coze-container', 'loading-text', 'start-button', 'class-error', 'student-error', 'login-error']) {
         const classes = new Set();
-        elements[id] = { value: '', style: {}, disabled: false,
+        elements[id] = { value: '', textContent: '', style: {}, disabled: false,
             classList: { add: (...names) => names.forEach(n => classes.add(n)),
                 remove: (...names) => names.forEach(n => classes.delete(n)), contains: n => classes.has(n) },
-            replaceChildren() { this.cleared = true; } };
+            replaceChildren() { this.cleared = true; },
+            addEventListener(type, handler) { this['on' + type] = handler; },
+            setAttribute(name, value) { this[name] = value; },
+            removeAttribute(name) { delete this[name]; },
+            focus() { stats.focus = id; } };
     }
-    elements.className.value = '2'; elements.studentId.value = '55'; elements.sessionNum.value = '1';
+    elements.button = elements['start-button'];
+    elements.className.value = '2'; elements.studentId.value = '55';
     const window = { CAITIAN_CONFIG: { profileAuthUrl: 'https://profiles.example/auth', profileBotId: '7706348792413011968' },
         CaitianSession: { createSession: (config, identity, language) => createSession(config, identity, language,
             async () => { stats.auth++; return { ok: true, json: async () => ({ data: {
@@ -65,7 +70,33 @@ test('microphone denial prevents authentication and permits a retry', async () =
     await p.context.startChat(); await p.context.startChat();
     assert.equal(p.stats.mic, 2); assert.equal(p.stats.auth, 0);
     assert.equal(p.elements.button.disabled, false);
+    assert.match(p.elements['login-error'].textContent, /麦克风权限/);
+    assert.equal(p.elements['loader-wrapper'].style.display, 'none');
     assert.equal(p.window.onbeforeunload({ preventDefault() { throw new Error('Not chatting'); } }), undefined);
+});
+
+test('invalid identity focuses the first error without opening a questionnaire or requesting access', async () => {
+    const p = page({ questionnaire: () => true });
+    p.elements.className.value = '';
+    p.elements.studentId.value = '56';
+    await p.context.startChat();
+    assert.equal(p.stats.focus, 'className');
+    assert.match(p.elements['student-error'].textContent, /1–55/);
+    assert.equal(p.stats.survey, undefined);
+    assert.equal(p.stats.mic, 0);
+    p.elements.className.value = '1';
+    await p.context.startChat();
+    assert.equal(p.stats.focus, 'studentId');
+    assert.equal(p.elements['class-error'].textContent, '');
+});
+
+test('a leading zero uses the same student identity and Chinese classroom parameters', async () => {
+    const p = page({ questionnaire: () => true });
+    p.elements.studentId.value = '01';
+    await p.context.startChat();
+    assert.equal(p.stats.survey, '2班_1_1');
+    assert.equal(p.stats.options.config.botInfo.parameters.language, 'zh');
+    assert.equal(p.elements.studentId.value, '1');
 });
 
 test('SDK initialization failure restores login and does not strand the loading screen', async () => {

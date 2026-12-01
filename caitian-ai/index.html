@@ -1,613 +1,203 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#eef5ff">
     <title>AI 绘画课堂</title>
-    <link rel="icon" href="data:;base64,=">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230067d8'/%3E%3Cpath d='m9 23 2-7 10-10 5 5-10 10-7 2Zm10-15 5 5' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./caitian-questionnaire.css">
-    <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.18/libs/cn/index.js"></script>
+    <script defer src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.18/libs/cn/index.js"></script>
     <style>
-        :root {
-            --glass-bg: rgba(255, 255, 255, 0.15);
-            --glass-border: rgba(255, 255, 255, 0.3);
-            --primary-color: #007AFF;
-        }
-
+        :root { color-scheme: light; --primary-color: #0067d8; }
         body {
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            width: 100vw;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: 'SF Pro Display', -apple-system, sans-serif;
-            background: radial-gradient(at 0% 0%, rgba(144, 202, 249, 0.5) 0px, transparent 50%),
-                radial-gradient(at 50% 0%, rgba(179, 157, 219, 0.5) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(255, 204, 225, 0.5) 0px, transparent 50%),
-                radial-gradient(at 50% 100%, rgba(129, 212, 250, 0.4) 0px, transparent 50%),
-                radial-gradient(at 0% 100%, rgba(188, 170, 255, 0.4) 0px, transparent 50%);
-            background-attachment: fixed;
-            overflow: hidden;
+            box-sizing: border-box; margin: 0; min-height: 100vh; min-height: 100dvh;
+            padding: 24px 16px; display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            color: #1d2d44; background: radial-gradient(ellipse at top left, #dcefff, transparent 65%),
+                radial-gradient(ellipse at bottom right, #eee2fa, transparent 65%), #f3f6fb;
+            line-height: 1.6;
         }
-
         .login-card {
-            position: relative;
-            width: 360px;
-            padding: 40px;
-            background: var(--glass-bg);
-            backdrop-filter: blur(40px) saturate(180%);
-            -webkit-backdrop-filter: blur(40px) saturate(180%);
-            border: 1px solid var(--glass-border);
-            border-radius: 32px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(255, 255, 255, 0.3) inset;
-            text-align: center;
-            transition: all 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
-            z-index: 10;
-        }
-
-        .login-card h3 {
-            margin: 0 0 30px 0;
-            font-size: 24px;
-            font-weight: 700;
-            background: linear-gradient(135deg, #1d1d1f 0%, #434343 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .label-text {
-            display: block;
-            text-align: left;
-            font-size: 13px;
-            color: rgba(0, 0, 0, 0.6);
-            margin: 15px 0 5px 5px;
-            font-weight: 600;
-        }
-
-        select,
-        input {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 14px 18px;
-            background: rgba(255, 255, 255, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 14px;
-            font-size: 15px;
-            outline: none;
-            transition: all 0.3s ease;
-            appearance: none;
-            color: #1d1d1f;
-        }
-
-        /* 自定义下拉列表样式 */
-        .custom-select {
-            position: relative;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .select-selected {
-            background: rgba(255, 255, 255, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 14px;
-            padding: 14px 18px;
-            font-size: 15px;
-            color: #1d1d1f;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease, box-shadow 0.3s ease;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231d1d1f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right 12px center;
-            background-size: 16px;
-            user-select: none;
-        }
-
-        .select-selected:hover {
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-            transform: translateY(-1px);
-        }
-
-        .select-selected.select-arrow-active {
-            background: rgba(255, 255, 255, 0.6);
-            border-color: var(--primary-color);
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23007AFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='18 15 12 9 6 15'%3e%3c/polyline%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right 12px center;
-            background-size: 16px;
-        }
-
-        .select-items {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.95);
+            box-sizing: border-box; width: 100%; max-width: 440px; padding: 36px;
+            border: 1px solid rgba(255,255,255,.9); border-radius: 28px;
+            background: rgba(255,255,255,.8); box-shadow: 0 20px 64px rgba(44,68,110,.1);
             backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            top: 100%;
-            left: 0;
-            right: 0;
-            z-index: 99;
-            border-radius: 14px;
-            margin-top: 4px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            max-height: 200px;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(0, 122, 255, 0.3) transparent;
         }
-
-        .select-items::-webkit-scrollbar {
-            width: 6px;
+        .lesson-label { margin: 0 0 8px; color: var(--primary-color); font-size: 13px; font-weight: 600; }
+        h1 { margin: 0; color: #1d2d44; font-size: 28px; letter-spacing: -.5px; line-height: 1.4; }
+        .intro { margin: 12px 0 28px; color: #53627a; font-size: 14px; }
+        .field { margin-bottom: 20px; }
+        .field label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+        .field select, .field input {
+            box-sizing: border-box; width: 100%; min-height: 50px; padding: 12px 14px;
+            border: 1px solid #c9d5e6; border-radius: 12px; background: #fff;
+            color: #1d2d44; font: inherit; font-size: 16px;
         }
-
-        .select-items::-webkit-scrollbar-track {
-            background: transparent;
+        .field input::placeholder { color: #77859a; }
+        .field select { cursor: pointer; }
+        .field [aria-invalid="true"] { border-color: #b72d3e; }
+        .field-error { margin: 6px 0 0; color: #a42132; font-size: 13px; }
+        .field-error:empty { display: none; }
+        #start-button {
+            box-sizing: border-box; width: 100%; min-height: 52px; margin-top: 4px; padding: 13px 16px;
+            border: 0; border-radius: 12px; background: var(--primary-color); color: #fff;
+            font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0,103,216,.17); transition: background .15s;
         }
-
-        .select-items::-webkit-scrollbar-thumb {
-            background: rgba(0, 122, 255, 0.3);
-            border-radius: 3px;
-        }
-
-        .select-items div {
-            padding: 12px 18px;
-            cursor: pointer;
-            user-select: none;
-            transition: all 0.2s ease;
-            color: #1d1d1f;
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
-
-        .select-items div:last-child {
-            border-bottom: none;
-        }
-
-        .select-items div:hover {
-            background: rgba(0, 122, 255, 0.1);
-            color: var(--primary-color);
-        }
-
-        .select-items div.same-as-selected {
-            background: rgba(0, 122, 255, 0.15);
-            color: var(--primary-color);
-            font-weight: 600;
-        }
-
-        .select-hide {
-            display: none;
-        }
-
-        input:focus,
-        select:focus {
-            background: rgba(255, 255, 255, 0.6);
-            border-color: var(--primary-color);
-        }
-
-        #login-box button {
-            width: 100%;
-            margin-top: 30px;
-            padding: 16px;
-            background: linear-gradient(135deg, #007AFF 0%, #0055FF 100%);
-            color: white;
-            border: none;
-            border-radius: 16px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            box-shadow: 0 10px 20px -5px rgba(0, 122, 255, 0.3);
-            transition: all 0.3s ease;
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            filter: brightness(1.1);
-        }
-
-        /* 动画控制 */
-        .fade-out {
-            opacity: 0;
-            transform: scale(0.9);
-            filter: blur(10px);
-            pointer-events: none;
-        }
-
-        .card-exit {
-            opacity: 0 !important;
-            transform: scale(0.9) translateY(-40px) !important;
-            filter: blur(20px) !important;
-        }
-
-        #coze-container {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: #fff;
-            z-index: 9999;
-            opacity: 0;
-            transform: translateY(40px) scale(0.98);
-            filter: blur(10px);
-            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        #coze-container.show-time {
-            display: block !important;
-            opacity: 1;
-            transform: translateY(0) scale(1);
-            filter: blur(0);
-        }
-
-        #loader-wrapper {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            animation: fadeIn 0.6s ease forwards;
-        }
-
-        .spinner {
-            width: 40px;
-            height: 40px;
-            border: 3px solid rgba(0, 122, 255, 0.1);
-            border-top: 3px solid var(--primary-color);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: scale(1.1);
-            }
-
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
-        }
-
-        button[data-testid="chat-area.chat-input-shortcut.shortcut-button-阶段一"] img {
-            display: none !important;
-        }
-        button[data-testid="chat-area.chat-input-shortcut.shortcut-button-阶段二"] img {
-            display: none !important;
-        }
-
-        /* 2. 在文字前面强行塞一个 Emoji 或其他图标 */
-        button[data-testid="chat-area.chat-input-shortcut.shortcut-button-阶段一"] .coze-chat-sdk-semi-button-content::before {
-            content: "📝";
-
-            font-size: 14px;
-            margin-right: 4px;
-            display: inline-block;
-        }
-                button[data-testid="chat-area.chat-input-shortcut.shortcut-button-阶段二"] .coze-chat-sdk-semi-button-content::before {
-            content: "📝";
-
-            font-size: 14px;
-            margin-right: 4px;
-            display: inline-block;
-        }
+        #start-button:hover { background: #0056b7; }
+        #start-button:disabled { opacity: .65; cursor: wait; }
+        .login-card :focus-visible { outline: 3px solid #87bdf7; outline-offset: 3px; }
+        .mic-note { margin: 16px 0 0; color: #65738a; font-size: 12px; text-align: center; }
+        .login-error:not(:empty) { margin: 16px 0 0; padding: 12px; border-radius: 10px; background: #fff0f1; color: #a42132; font-size: 14px; }
+        #loader-wrapper { display: none; flex-direction: column; align-items: center; text-align: center; padding: 28px 0; }
+        #loading-text { margin: 18px 0 0; font-size: 15px; }
+        .loading-note { margin: 8px 0 0; color: #65738a; font-size: 13px; }
+        .spinner { width: 32px; height: 32px; border: 3px solid #dce9fa; border-top-color: var(--primary-color); border-radius: 50%; animation: spin .8s linear infinite; }
+        #coze-container { display: none; position: fixed; inset: 0; height: 100vh; height: 100dvh; background: #fff; z-index: 1000; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 480px) { .login-card { padding: 28px 24px; border-radius: 22px; } h1 { font-size: 26px; } }
+        @media (max-height: 540px) { body { align-items: flex-start; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
     </style>
 </head>
-
 <body>
-
-    <div class="login-card" id="login-box">
+    <main class="login-card" id="login-box" aria-labelledby="page-title">
         <div id="input-group">
-            <h3 data-i18n="mainTitle">AI 绘画课堂</h3>
-
-            <span class="label-text" data-i18n="classLabel">所在班级</span>
-            <div class="custom-select" id="className-select">
-                <div class="select-selected" data-i18n="classSelect">选择班级</div>
-                <div class="select-items select-hide">
-                    <div data-value="1">1班</div>
-                    <div data-value="2">2班</div>
+            <p class="lesson-label">第 1 课 · 和小画君一起探索</p>
+            <h1 id="page-title">AI 绘画课堂</h1>
+            <p class="intro">确认班级和学号，完成课前小调查后开始对话。</p>
+            <form id="login-form" novalidate>
+                <div class="field">
+                    <label for="className">所在班级</label>
+                    <select id="className" name="className" required aria-describedby="class-error">
+                        <option value="">请选择班级</option>
+                        <option value="1">1 班</option>
+                        <option value="2">2 班</option>
+                    </select>
+                    <p class="field-error" id="class-error"></p>
                 </div>
-            </div>
-            <input type="hidden" id="className" value="">
-
-            <span class="label-text" data-i18n="studentIdLabel">你的学号</span>
-            <div class="custom-select" id="studentId-select">
-                <div class="select-selected" data-i18n="studentIdSelect">选择学号</div>
-                <div class="select-items select-hide">
-                    <div data-value="1">1 号</div>
-                    <div data-value="2">2 号</div>
-                    <div data-value="3">3 号</div>
-                    <div data-value="4">4 号</div>
-                    <div data-value="5">5 号</div>
-                    <div data-value="6">6 号</div>
-                    <div data-value="7">7 号</div>
-                    <div data-value="8">8 号</div>
-                    <div data-value="9">9 号</div>
-                    <div data-value="10">10 号</div>
-                    <div data-value="11">11 号</div>
-                    <div data-value="12">12 号</div>
-                    <div data-value="13">13 号</div>
-                    <div data-value="14">14 号</div>
-                    <div data-value="15">15 号</div>
-                    <div data-value="16">16 号</div>
-                    <div data-value="17">17 号</div>
-                    <div data-value="18">18 号</div>
-                    <div data-value="19">19 号</div>
-                    <div data-value="20">20 号</div>
-                    <div data-value="21">21 号</div>
-                    <div data-value="22">22 号</div>
-                    <div data-value="23">23 号</div>
-                    <div data-value="24">24 号</div>
-                    <div data-value="25">25 号</div>
-                    <div data-value="26">26 号</div>
-                    <div data-value="27">27 号</div>
-                    <div data-value="28">28 号</div>
-                    <div data-value="29">29 号</div>
-                    <div data-value="30">30 号</div>
-                    <div data-value="31">31 号</div>
-                    <div data-value="32">32 号</div>
-                    <div data-value="33">33 号</div>
-                    <div data-value="34">34 号</div>
-                    <div data-value="35">35 号</div>
-                    <div data-value="36">36 号</div>
-                    <div data-value="37">37 号</div>
-                    <div data-value="38">38 号</div>
-                    <div data-value="39">39 号</div>
-                    <div data-value="40">40 号</div>
-                    <div data-value="41">41 号</div>
-                    <div data-value="42">42 号</div>
-                    <div data-value="43">43 号</div>
-                    <div data-value="44">44 号</div>
-                    <div data-value="45">45 号</div>
-                    <div data-value="46">46 号</div>
-                    <div data-value="47">47 号</div>
-                    <div data-value="48">48 号</div>
-                    <div data-value="49">49 号</div>
-                    <div data-value="50">50 号</div>
-                    <div data-value="51">51 号</div>
-                    <div data-value="52">52 号</div>
-                    <div data-value="53">53 号</div>
-                    <div data-value="54">54 号</div>
-                    <div data-value="55">55 号</div>
+                <div class="field">
+                    <label for="studentId">你的学号</label>
+                    <input id="studentId" name="studentId" type="text" inputmode="numeric" maxlength="2" placeholder="填写学号（1–55）" autocomplete="off" required aria-describedby="student-error">
+                    <p class="field-error" id="student-error"></p>
                 </div>
-            </div>
-            <input type="hidden" id="studentId" value="">
-            <span class="label-text" data-i18n="sessionLabel">实验课次</span>
-            <div class="custom-select" id="sessionNum-select">
-                <div class="select-selected" data-i18n="sessionSelect">选择课次</div>
-                <div class="select-items select-hide">
-                    <div data-value="1">第 1 课次</div>
-                </div>
-            </div>
-            <input type="hidden" id="sessionNum" value="">
-
-            <button onclick="startChat()" data-i18n="startBtn">开始实验</button>
+                <button type="submit" id="start-button">进入课堂</button>
+                <p class="mic-note">进入对话前，请允许浏览器使用麦克风。</p>
+            </form>
+            <p id="login-error" class="login-error" role="alert" tabindex="-1"></p>
         </div>
-
-        <div id="loader-wrapper">
-            <div class="spinner"></div>
-            <p id="loading-text" data-i18n="loadingInit" style="margin-top:20px; color:rgba(0,0,0,0.5); font-size:14px;">环境初始化中...</p>
+        <div id="loader-wrapper" role="status" aria-live="polite">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="loading-text">正在准备课堂…</p>
+            <p class="loading-note">请保持页面打开。</p>
         </div>
-    </div>
-
+    </main>
     <div id="coze-container"></div>
-
     <script src="./caitian-config.js"></script>
     <script src="./caitian-session.js"></script>
     <script src="./caitian-questionnaire.js"></script>
     <script>
-        // ==========================================
-        // 系统全局配置
-        // ==========================================
         let chatStarting = false;
         let chatActive = false;
         let questionnaireDirty = false;
 
-        // ==========================================
-        // 页面和智能体统一使用中文
-        // ==========================================
-        const i18n = {
-            zh: {
-                pageTitle: "AI 绘画课堂",
-                mainTitle: "AI 绘画课堂",
-                classLabel: "所在班级",
-                studentIdLabel: "你的学号",
-                sessionLabel: "实验课次",
-                classSelect: "选择班级",
-                studentIdSelect: "选择学号",
-                sessionSelect: "选择课次",
-                startBtn: "开始实验",
-                loadingInit: "环境初始化中...",
-                loadingSuccess: "验证成功，正在连接 AI...",
-                alertClass: "请先选择你的班级！",
-                alertStudent: "请选择你的学号！",
-                alertSession: "请选择当前的实验课次！",
-                alertConfig: "该课时的智能体还在配置中，暂无法开始实验，敬请期待！",
-                alertMic: "语音功能需要麦克风权限！请点击浏览器地址栏左侧的'锁'图标，设为'允许'后再开始实验。",
-                alertFail: "连接失败，请检查网络后重试！",
-                leaveWarning: "实验正在进行，离开将丢失当前进度。",
-                studentPrefix: "学生",
-                classFormat: "{val}班",
-                studentFormat: "{val} 号",
-                sessionFormat: "第 {val} 课次"
-            }
-        };
-
-        const currentLang = 'zh';
-
-        // 防止学生意外关闭页面而丢失实验进度
         window.onbeforeunload = function (event) {
             if (!chatActive && !questionnaireDirty) return;
             event.preventDefault();
-            event.returnValue = i18n[currentLang].leaveWarning;
+            event.returnValue = '学习正在进行，确定离开当前页面吗？';
             return event.returnValue;
         };
 
-        // ==========================================
-        // 自定义下拉列表功能
-        // 说明：原生的HTML select元素无法完全满足设计需求，
-        //      此函数创建了一个完全自定义样式的下拉菜单
-        // ==========================================
-        function initCustomSelects() {
-            // 获取页面中所有的自定义下拉列表元素
-            const customSelects = document.querySelectorAll('.custom-select');
-
-            customSelects.forEach(function (select) {
-                const selected = select.querySelector('.select-selected');      // 显示当前选项的元素
-                const items = select.querySelector('.select-items');            // 下拉菜单列表
-                const hiddenInput = select.nextElementSibling;                 // 存储选择值的隐藏输入框
-
-                // 点击显示框时展开/收起菜单
-                selected.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    closeAllSelect(this);
-                    this.classList.toggle('select-arrow-active');              // 改变箭头方向
-                    items.classList.toggle('select-hide');                     // 显示/隐藏菜单
-                });
-
-                // 在菜单中选择项目时，更新显示内容和隐藏值
-                items.addEventListener('click', function (e) {
-                    if (e.target.tagName === 'DIV') {
-                        const value = e.target.getAttribute('data-value');
-                        const text = e.target.textContent;
-
-                        // 更新显示文本
-                        selected.textContent = text;
-                        // 在隐藏字段中保存实际值（供后续JavaScript使用）
-                        hiddenInput.value = value;
-
-                        // 更新视觉上的选中状态
-                        const allItems = items.querySelectorAll('div');
-                        allItems.forEach(item => item.classList.remove('same-as-selected'));
-                        e.target.classList.add('same-as-selected');
-
-                        // 选择完成后关闭菜单
-                        selected.classList.remove('select-arrow-active');
-                        items.classList.add('select-hide');
-                    }
-                });
-            });
-
-            // 辅助函数：关闭除指定外的所有下拉菜单
-            function closeAllSelect(elmnt) {
-                const items = document.querySelectorAll('.select-items');
-                const selected = document.querySelectorAll('.select-selected');
-                const arrNo = [];
-
-                selected.forEach(function (sel, index) {
-                    if (elmnt === sel) {
-                        arrNo.push(index);
-                    } else {
-                        sel.classList.remove('select-arrow-active');
-                    }
-                });
-
-                items.forEach(function (item, index) {
-                    if (arrNo.indexOf(index) === -1) {
-                        item.classList.add('select-hide');
-                    }
-                });
-            }
-
-            // 点击页面其他地方时关闭所有菜单
-            document.addEventListener('click', closeAllSelect);
+        function clearFieldError(input, errorId) {
+            input.removeAttribute('aria-invalid');
+            document.getElementById(errorId).textContent = '';
         }
 
-        // 页面加载完成后初始化所有自定义下拉菜单
-        document.addEventListener('DOMContentLoaded', initCustomSelects);
+        // Bind immediately, even if the external chat SDK is still loading.
+        document.getElementById('login-form').addEventListener('submit', event => {
+            event.preventDefault(); startChat();
+        });
+        for (const [id, errorId] of [['className', 'class-error'], ['studentId', 'student-error']]) {
+            document.getElementById(id).addEventListener('input', event => clearFieldError(event.target, errorId));
+        }
 
-        // ==========================================
-        // 核心函数：开始实验的完整流程
-        // ==========================================
         async function startChat() {
             if (chatStarting || chatActive) return;
-            const cls = document.getElementById('className').value;
-            const stu = document.getElementById('studentId').value.trim();
-            const ses = document.getElementById('sessionNum').value;
-            if (!cls) { alert(i18n[currentLang].alertClass); return; }
-            if (!stu) { alert(i18n[currentLang].alertStudent); return; }
-            if (!ses) { alert(i18n[currentLang].alertSession); return; }
-            if (!/^[12]$/.test(cls) || !/^([1-9]|[1-4][0-9]|5[0-5])$/.test(stu) || ses !== '1') {
-                alert(i18n[currentLang].alertConfig); return;
+            const classInput = document.getElementById('className');
+            const studentInput = document.getElementById('studentId');
+            const cls = classInput.value;
+            const rawStudent = studentInput.value.trim();
+            const stu = /^\d{1,2}$/.test(rawStudent) ? String(Number(rawStudent)) : '';
+            const errorBox = document.getElementById('login-error');
+            errorBox.textContent = '';
+            clearFieldError(classInput, 'class-error');
+            clearFieldError(studentInput, 'student-error');
+            let invalid;
+            if (!/^[12]$/.test(cls)) {
+                document.getElementById('class-error').textContent = '请选择你所在的班级。';
+                classInput.setAttribute('aria-invalid', 'true'); invalid = classInput;
             }
-
-            chatStarting = true;
-            const button = document.querySelector('#login-box button');
+            if (!/^([1-9]|[1-4][0-9]|5[0-5])$/.test(stu)) {
+                document.getElementById('student-error').textContent = '请填写 1–55 之间的学号。';
+                studentInput.setAttribute('aria-invalid', 'true'); invalid ||= studentInput;
+            }
+            if (invalid) { invalid.focus(); return; }
+            studentInput.value = stu;
+            const userId = `${cls}班_${stu}_1`;
+            const button = document.getElementById('start-button');
             const inputGroup = document.getElementById('input-group');
             const loader = document.getElementById('loader-wrapper');
             const loginBox = document.getElementById('login-box');
             const container = document.getElementById('coze-container');
-            button.disabled = true;
+            const loadingText = document.getElementById('loading-text');
+            const loading = message => { inputGroup.style.display = 'none'; loader.style.display = 'flex'; loadingText.textContent = message; };
+            const restore = () => { loginBox.style.display = ''; inputGroup.style.display = ''; loader.style.display = 'none'; };
+            chatStarting = true; button.disabled = true; button.textContent = '正在准备…';
             let client;
             try {
                 if (window.CAITIAN_CONFIG?.questionnaireEnabled) {
                     if (!window.CaitianQuestionnaire) throw new Error('Questionnaire resources unavailable');
                     const completed = await window.CaitianQuestionnaire.open({
-                        userId: `${cls}班_${stu}_${ses}`, authUrl: window.CAITIAN_CONFIG.profileAuthUrl,
-                        loginBox, onDirty: value => { questionnaireDirty = value; }
+                        userId, authUrl: window.CAITIAN_CONFIG.profileAuthUrl, loginBox,
+                        onDirty: value => { questionnaireDirty = value; }
                     });
-                    if (!completed) return;
-                }
-                // Keep the school's chosen microphone requirement.
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    stream.getTracks().forEach(track => track.stop());
-                } catch (_) {
-                    alert(i18n[currentLang].alertMic);
-                    return;
+                    if (!completed) { button.focus(); return; }
                 }
                 if (!window.CozeWebSDK || !window.CaitianSession || !window.CAITIAN_CONFIG) {
                     throw new Error('Classroom resources unavailable');
                 }
-                inputGroup.classList.add('fade-out');
-                await new Promise(resolve => setTimeout(resolve, 400));
-                inputGroup.style.display = 'none';
-                loader.style.display = 'flex';
-                document.getElementById('loading-text').innerText = i18n[currentLang].loadingInit;
-                const session = window.CaitianSession.createSession(
-                    window.CAITIAN_CONFIG, `${cls}班_${stu}_${ses}`, currentLang
-                );
-                const options = await session.options(container, `${i18n[currentLang].studentPrefix}${stu}`);
-                document.getElementById('loading-text').innerText = i18n[currentLang].loadingSuccess;
-                loginBox.classList.add('card-exit');
-                await new Promise(resolve => setTimeout(resolve, 600));
-                loginBox.style.display = 'none';
+                loading('请在浏览器提示中允许使用麦克风…');
+                // Microphone access remains required before authentication.
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    stream.getTracks().forEach(track => track.stop());
+                } catch (error) {
+                    const message = error.name === 'NotFoundError' ? '没有检测到麦克风，请连接麦克风后重试。'
+                        : error.name === 'NotReadableError' ? '麦克风暂时无法使用，请关闭占用麦克风的程序后重试。'
+                        : '需要麦克风权限才能进入对话。请在浏览器的此网站权限设置中允许使用麦克风，然后重试。';
+                    restore(); errorBox.textContent = message; errorBox.focus(); return;
+                }
+                loading('正在连接小画君…');
+                const session = window.CaitianSession.createSession(window.CAITIAN_CONFIG, userId, 'zh');
+                const options = await session.options(container, `学生${stu}`);
                 container.style.display = 'block';
-                container.classList.add('show-time');
                 client = new window.CozeWebSDK.WebChatClient(options);
                 await client.showChatBot();
-                chatActive = true;
-                // Students enter their own first message; no automatic input or send.
+                chatActive = true; loginBox.style.display = 'none';
+                // The student writes their own first message; never prefill or send one.
             } catch (error) {
                 if (client && typeof client.destroy === 'function') {
-                    try { client.destroy(); } catch (_) { /* Restore the login screen even if SDK cleanup fails. */ }
+                    try { client.destroy(); } catch (_) { /* Still restore the login form. */ }
                 }
-                container.replaceChildren();
-                container.style.display = 'none';
-                container.classList.remove('show-time');
-                loginBox.style.display = '';
-                loginBox.classList.remove('card-exit');
-                inputGroup.style.display = '';
-                inputGroup.classList.remove('fade-out');
-                loader.style.display = 'none';
-                if (error.code === 'PROFILE_NOT_READY') {
-                    alert('课前资料尚未准备好，请联系老师。');
-                } else {
-                    alert(i18n[currentLang].alertFail);
-                }
+                container.replaceChildren(); container.style.display = 'none'; restore();
+                errorBox.textContent = error.code === 'PROFILE_NOT_READY' ? '课前资料尚未准备好，请稍后重试或联系老师。'
+                    : '暂时无法连接课堂，请检查网络后重试。已提交的问卷无需重新填写。';
+                errorBox.focus();
             } finally {
-                chatStarting = false;
-                button.disabled = false;
+                chatStarting = false; button.disabled = false; button.textContent = '进入课堂';
             }
         }
     </script>
 </body>
-
 </html>

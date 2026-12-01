@@ -49,6 +49,7 @@
         const document = root.document;
         const api = authUrl ? createApi(authUrl) : null;
         let busy = false, pending = false, ready = false;
+        const previousFocus = loginBox.contains(document.activeElement) ? document.activeElement : loginBox.querySelector('button, input, select');
         const panel = document.createElement('section');
         panel.id = 'questionnaire-panel'; panel.className = 'questionnaire-panel';
         panel.setAttribute('aria-labelledby', 'questionnaire-title');
@@ -59,11 +60,18 @@
         identity.textContent = `${className} · ${student} 号`;
         header.append(identity);
         const intro = document.createElement('p'); intro.className = 'questionnaire-intro';
-        intro.textContent = '这不是考试，请按第一感觉作答，大约需要 5 分钟。回答会与班级和学号关联，用于安排本次学习，页面不展示分数或等级。';
+        intro.textContent = '按你的真实想法回答，大约需要 5 分钟。回答会与班级和学号关联，用于安排本次学习。';
         header.append(intro); panel.append(header);
         const status = document.createElement('p'); status.className = 'questionnaire-status';
-        status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); panel.append(status);
+        status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+        const progress = document.createElement('div'); progress.className = 'questionnaire-progress';
+        const progressText = document.createElement('p'); progressText.setAttribute('role', 'status'); progressText.setAttribute('aria-live', 'polite');
+        const progressBar = document.createElement('progress'); progressBar.setAttribute('aria-hidden', 'true');
+        const required = questions.filter(question => !question.optional);
+        progressBar.max = required.length; progressBar.value = 0;
+        progress.append(progressText, progressBar); panel.append(progress);
         const form = document.createElement('form'); form.noValidate = true;
+        const questionFields = document.createElement('div'); form.append(questionFields);
         const controls = {}, errors = {};
         for (const question of questions) {
             const field = document.createElement('fieldset');
@@ -87,21 +95,47 @@
                 field.append(input); controls[question.id].push(input);
             }
             const error = document.createElement('p'); error.id = `error-${question.id}`; error.className = 'questionnaire-error';
-            errors[question.id] = error; field.append(error); form.append(field);
+            errors[question.id] = error; field.append(error); questionFields.append(field);
         }
         const footer = document.createElement('footer'); footer.className = 'questionnaire-actions';
+        const buttons = document.createElement('div'); buttons.className = 'questionnaire-buttons';
         const back = document.createElement('button'); back.type = 'button'; back.className = 'questionnaire-secondary'; back.textContent = '返回选择身份';
         const submit = document.createElement('button'); submit.type = 'submit'; submit.textContent = '提交问卷并进入课堂';
-        footer.append(back, submit); form.append(footer); panel.append(form);
+        buttons.append(back, submit); footer.append(status, buttons); form.append(footer); panel.append(form);
         document.body.append(panel); loginBox.style.display = 'none';
         panel.querySelector('h2').focus();
         const read = () => Object.fromEntries(questions.map(q => [q.id, q.options ? controls[q.id].filter(c => c.checked).map(c => c.value).join(',') : controls[q.id][0].value.trim()]));
+        const updateProgress = () => {
+            const invalid = validate(read());
+            const completed = required.filter(question => !invalid[question.id]).length;
+            const text = `已完成 ${completed} / ${required.length} 道必答题`;
+            if (progressText.textContent !== text) progressText.textContent = text;
+            progressBar.value = completed;
+            Object.keys(errors).forEach(id => {
+                if (errors[id].textContent && !invalid[id]) {
+                    errors[id].textContent = '';
+                    controls[id].forEach(control => control.setAttribute('aria-invalid', 'false'));
+                }
+            });
+        };
+        updateProgress();
         let resolveDone;
         const done = new Promise(resolve => { resolveDone = resolve; });
-        const finish = result => { onDirty(false); panel.remove(); loginBox.style.display = ''; resolveDone(result); };
+        const finish = result => {
+            onDirty(false); panel.remove(); loginBox.style.display = '';
+            resolveDone(result);
+            if (!result) root.setTimeout(() => {
+                const target = previousFocus?.isConnected && !previousFocus.disabled ? previousFocus :
+                    loginBox.querySelector('select:not(:disabled), input:not(:disabled):not([type="hidden"]), button:not(:disabled)');
+                if (target && typeof target.focus === 'function') target.focus();
+            }, 0);
+        };
         const lock = value => { busy = value; for (const list of Object.values(controls)) list.forEach(c => { c.disabled = value || pending || ready; }); back.disabled = value; submit.disabled = value || !api; };
         const applyStatus = value => {
             pending = value === 'processing' || value === 'needs_review'; ready = value === 'ready';
+            questionFields.hidden = pending || ready;
+            progress.hidden = pending || ready;
+            intro.hidden = pending || ready;
             if (value !== 'missing') onDirty(false);
             status.textContent = ready ? '课前问卷已完成，可以进入课堂。' : value === 'processing' ? '问卷已收到，正在准备课堂，请稍后检查状态。' : value === 'needs_review' ? '问卷已收到，需要老师确认后才能进入课堂。' : '';
             submit.textContent = ready ? '进入课堂' : pending ? '检查准备状态' : '提交问卷并进入课堂';
@@ -112,8 +146,9 @@
             if (!pending && !ready && Object.values(read()).some(Boolean) && !root.confirm('返回会清除尚未提交的回答，确定返回吗？')) return;
             finish(false);
         });
-        form.addEventListener('input', () => { if (!pending && !ready) onDirty(true); });
-        form.addEventListener('change', () => { if (!pending && !ready) onDirty(true); });
+        const onAnswer = () => { if (!pending && !ready) { onDirty(true); updateProgress(); } };
+        form.addEventListener('input', onAnswer);
+        form.addEventListener('change', onAnswer);
         form.addEventListener('submit', async event => {
             event.preventDefault(); if (busy || !api) return;
             if (ready) { finish(true); return; }
@@ -123,7 +158,9 @@
                 Object.keys(errors).forEach(id => { errors[id].textContent = invalid[id] || ''; controls[id].forEach(c => c.setAttribute('aria-invalid', invalid[id] ? 'true' : 'false')); });
                 if (Object.keys(invalid).length) { controls[Object.keys(invalid)[0]][0].focus(); return; }
             }
-            lock(true); status.textContent = pending ? '正在检查课堂准备状态…' : '正在提交，请保持页面打开…';
+            lock(true); submit.textContent = pending ? '正在检查…' : '正在提交…';
+            status.textContent = pending ? '正在检查课堂准备状态…' : '正在准备课堂，可能需要几十秒。请保持页面打开。';
+            form.setAttribute('aria-busy', 'true');
             try {
                 const state = pending ? await api.status(userId) : await api.submit(userId, answers);
                 applyStatus(state);
@@ -137,13 +174,20 @@
                     if (state !== 'missing') return;
                 } catch (_) { /* Keep answers in this page so the student can retry. */ }
                 status.textContent = '暂时无法确认提交结果，回答仍保留在当前页面，请稍后重试。';
-            } finally { lock(false); }
+            } finally {
+                lock(false); form.setAttribute('aria-busy', 'false');
+                submit.textContent = ready ? '进入课堂' : pending ? '检查准备状态' : '提交问卷并进入课堂';
+            }
         });
         if (!api) { status.textContent = '课堂暂未开放提交，请联系老师。'; lock(false); }
         else {
-            lock(true); status.textContent = '正在检查课前资料…';
+            lock(true); questionFields.hidden = true; progress.hidden = true; intro.hidden = true;
+            submit.textContent = '正在检查…'; status.textContent = '正在检查课前资料…';
             try { applyStatus(await api.status(userId)); }
-            catch (_) { status.textContent = '暂时无法检查课前资料。可以先填写，提交时会再次确认。'; lock(false); }
+            catch (_) {
+                applyStatus('missing');
+                status.textContent = '暂时无法检查课前资料。可以先填写，提交时会再次确认。';
+            }
         }
         return done;
     }
