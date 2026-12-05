@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173c34">
+  <meta name="description" content="华师625计算机应用基础500道原创单选练习：基础巩固、分块分析、答题回溯与错题重做。">
+  <title>625 练习室 · 华师计算机应用基础</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./questions.js"></script><script defer src="./core.js"></script><script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <aside class="sidebar">
+    <a class="brand" href="#home"><span class="brand-symbol">625</span><span>练习室<small>华师 · 计算机应用基础</small></span></a>
+    <div class="sidebar-label">你的复习空间</div>
+    <nav aria-label="主要导航">
+      <button data-view="home"><span aria-hidden="true">◫</span>学习概览</button>
+      <button data-view="practice"><span aria-hidden="true">✎</span>开始练习</button>
+      <button data-view="mistakes"><span aria-hidden="true">↺</span>错题重做 <b id="wrong-badge">0</b></button>
+      <button data-view="analysis"><span aria-hidden="true">▥</span>分块分析</button>
+      <button data-view="history"><span aria-hidden="true">◷</span>答题回溯</button>
+      <button data-view="library"><span aria-hidden="true">▤</span>全部题库</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="local-icon">▣</div><strong>进度，留在你的设备</strong><p>无需登录，自动保存。<br>定期导出，换设备也能接着练。</p><button data-view="data" class="sidebar-data">数据备份与题库说明</button></div>
+  </aside>
+  <div class="workspace"><header class="topbar"><span id="breadcrumb">学习概览</span><div class="actions"><span class="storage-state" id="storage-state">本地记录已就绪</span><button class="text-button" data-view="data">备份</button></div></header>
+    <div id="storage-warning" class="warning" role="alert" hidden></div>
+    <main id="main" tabindex="-1"></main>
+    <footer>625 练习室 <span>500 道原创单选 · 2027 考纲范围 · 轻量巩固</span></footer>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="detail-dialog"><div id="detail-content"></div><button id="close-detail" class="button secondary">关闭</button></dialog>
+  <dialog id="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="actions"><button id="confirm-cancel" class="button secondary">取消</button><button id="confirm-ok" class="button">确认</button></div></dialog>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+  <noscript><p>请启用 JavaScript 以使用题库、本地记录和分析功能。</p></noscript>
+</body></html>

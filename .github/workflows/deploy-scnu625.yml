@@ -1,0 +1,31 @@
+name: Publish SCNU625 practice room
+on:
+  push:
+    branches: [codex/scnu625-practice]
+    paths: ['scnu625/**', 'tests/scnu625.test.cjs', '.github/scripts/publish_scnu625.py', '.github/workflows/deploy-scnu625.yml']
+permissions:
+  contents: read
+concurrency:
+  group: scnu625-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/scnu625.test.cjs
+      - run: node --check scnu625/app.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r backend/requirements.txt
+      - name: Upload only the new scnu625 directory
+        env:
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          COS_BUCKET: ${{ secrets.COS_BUCKET }}
+          COS_REGION: ${{ secrets.COS_REGION }}
+        run: python .github/scripts/publish_scnu625.py
