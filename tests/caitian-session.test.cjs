@@ -57,3 +57,25 @@ test('malformed credentials and other lessons are rejected', async () => {
     assert.throws(() => createSession({ ...config, profileAuthUrl: 'http://unsafe.example' }, '1班_1_1', 'zh'));
     await assert.rejects(createSession(config, '1班_1_1', 'zh', async () => ok({})).options({}, '同学'));
 });
+
+test('lesson two uses legacy authentication on login and renewal without lesson-one profile references', async () => {
+    const requests = [];
+    const session = createSession({ ...config, lessonTwoBotId: '7718039693896138786' }, '2班_55_2', 'zh', async (url, options) => {
+        requests.push({ url, body: JSON.parse(options.body) });
+        return ok({ token: 'second-token-' + requests.length, user_id_hash: 'second-lesson-user' });
+    });
+    const options = await session.options({}, '学生55');
+    assert.equal(options.config.bot_id, '7718039693896138786');
+    assert.deepEqual(options.config.botInfo.parameters, { language: 'zh' });
+    assert.equal(await options.auth.onRefreshToken(), 'second-token-2');
+    assert.deepEqual(requests, Array(2).fill({ url: 'https://legacy.example/', body: { user_id: '2班_55_2' } }));
+    assert.throws(() => createSession({ ...config, lessonTwoBotId: '7718039693896138786' }, '1班_1_3', 'zh'));
+});
+
+test('lesson-two renewal rejects a changed student identity', async () => {
+    let count = 0;
+    const session = createSession({ ...config, lessonTwoBotId: '7718039693896138786' }, '1班_1_2', 'zh', async () =>
+        ok({ token: 'test', user_id_hash: count++ ? 'other-student' : 'original-student' }));
+    const options = await session.options({}, '学生1');
+    await assert.rejects(options.auth.onRefreshToken(), /Identity changed/);
+});

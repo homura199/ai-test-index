@@ -2,15 +2,18 @@
     'use strict';
 
     function createSession(config, userId, language, fetcher = root.fetch.bind(root)) {
-        if (!/^[1-8]班_([1-9]|[1-4][0-9]|5[0-5])_1$/.test(userId)) {
+        const identity = /^[1-8]班_([1-9]|[1-4][0-9]|5[0-5])_([12])$/.exec(userId);
+        if (!identity) {
             throw new Error('Invalid classroom identity');
         }
-        const profileMode = Boolean(config.profileAuthUrl);
+        const lesson = identity[2];
+        const profileMode = lesson === '1' && Boolean(config.profileAuthUrl);
         const endpoint = new URL(profileMode ? config.profileAuthUrl : config.legacyAuthUrl);
         if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
             throw new Error('Invalid authentication endpoint');
         }
-        const botId = profileMode ? config.profileBotId : config.legacyBotId;
+        const botId = lesson === '2' ? config.lessonTwoBotId : profileMode ? config.profileBotId : config.legacyBotId;
+        if (typeof botId !== 'string' || !/^\d+$/.test(botId)) throw new Error('Classroom bot is not configured');
         let userHash, profileRef, refreshing;
 
         async function requestToken() {
