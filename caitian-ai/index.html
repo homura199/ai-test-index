@@ -87,7 +87,7 @@
                 </div>
                 <div class="field">
                     <label for="studentId">你的学号</label>
-                    <input id="studentId" name="studentId" type="text" inputmode="numeric" maxlength="2" placeholder="填写学号（1–55）" autocomplete="off" required aria-describedby="student-error">
+                    <input id="studentId" name="studentId" type="text" inputmode="numeric" maxlength="2" placeholder="填写学号（1–60）" autocomplete="off" required aria-describedby="student-error">
                     <p class="field-error" id="student-error"></p>
                 </div>
                 <button type="submit" id="start-button">进入课堂</button>
@@ -166,8 +166,8 @@
                 document.getElementById('class-error').textContent = '请选择你所在的班级。';
                 classInput.setAttribute('aria-invalid', 'true'); invalid ||= classInput;
             }
-            if (!/^([1-9]|[1-4][0-9]|5[0-5])$/.test(stu)) {
-                document.getElementById('student-error').textContent = '请填写 1–55 之间的学号。';
+            if (!/^([1-9]|[1-5][0-9]|60)$/.test(stu)) {
+                document.getElementById('student-error').textContent = '请填写 1–60 之间的学号。';
                 studentInput.setAttribute('aria-invalid', 'true'); invalid ||= studentInput;
             }
             if (invalid) { invalid.focus(); return; }

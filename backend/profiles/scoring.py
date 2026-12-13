@@ -7,6 +7,7 @@ from dataclasses import dataclass
 RUBRIC_VERSION = "preconcept-2026-11-06-v1"
 MAIN_BOT_ID = "7706348792413011968"
 ASSESSMENT_BOT_ID = "7706346907417362432"
+SCALE_KEYS = tuple(f'{prefix}{i}' for prefix, count in (('habit', 14), ('ai', 22)) for i in range(1, count + 1))
 SCORED_QUESTIONS = (5, 7, 8, 9, 10)
 OPTION_POINTS = {5: (2, 4, 6, 0), 7: (2, 4, 6, 0), 8: (2, 4, 6, 0),
                  9: (4, 6, 2, 0), 10: (2, 4, 6, 0)}
@@ -88,8 +89,14 @@ class Questionnaire:
             if not isinstance(value, (str, int, float)) or len(str(value)) > 4000:
                 raise ValidationError(f"{key}内容无效或过长")
             answers[key] = normalize_choice(number, value) if number in SCORED_QUESTIONS else str(value).strip()
+        for key in SCALE_KEYS:
+            if key in payload['answers']:
+                value = payload['answers'][key]
+                if isinstance(value, bool) or not re.fullmatch(r'[1-5]', str(value)):
+                    raise ValidationError(f'{key}请选择1至5的量表选项')
+                answers[key] = str(value)
         return cls(school, identity(payload.get("class_no"), 8, "班级"),
-                   identity(payload.get("student_no"), 55, "学号"), answers)
+                   identity(payload.get("student_no"), 60, "学号"), answers)
 
     @property
     def digest(self):

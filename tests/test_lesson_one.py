@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from backend.profiles.coze import CozeAssessor, CozeVariableWriter, UpstreamError
-from backend.profiles.scoring import (OPTIONS, Questionnaire, ValidationError,
+from backend.profiles.scoring import (OPTIONS, SCALE_KEYS, Questionnaire, ValidationError,
                                       normalize_choice, score, score_semantic)
 from backend.profiles.service import ProfileApplication
 from tools.import_questionnaires import FIELDS, read_xlsx, write_template
@@ -15,7 +15,7 @@ from tools.import_questionnaires import FIELDS, read_xlsx, write_template
 
 def survey(text='看过很多图片总结规律，再画出新的图', **answers):
     return {'class_no': 8, 'student_no': 55,
-            'answers': {'q5': 'C', 'q7': 'C', 'q8': 'C', 'q9': 'B', 'q10': 'C',
+            'answers': {'q5': 'C', 'q6': '从图片学习', 'q7': 'C', 'q8': 'C', 'q9': 'B', 'q10': 'C',
                         'q11': text, **answers}}
 
 
@@ -195,7 +195,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.call('/internal/profile', {'profile_ref': ticket}, 'plugin')[0], 401)
 
     def test_only_lesson_one_valid_class_and_allowed_origin(self):
-        for user in ['8班_55_2', '9班_1_1', '1班_56_1', '1班_0_1']:
+        for user in ['8班_55_2', '9班_1_1', '1班_61_1', '1班_0_1']:
             self.assertEqual(self.call('/auth', {'user_id': user})[0], 422)
         self.assertEqual(self.call('/auth', {}, origin='https://evil.example')[0], 403)
 
@@ -206,7 +206,25 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn('secret-token', json.dumps(body))
 
     def web_survey(self):
-        return {'user_id': '8班_55_1', 'answers': survey(q3='B,C', q4='C')['answers']}
+        return {'user_id': '8班_55_1', 'answers': survey(q3='B,C', q4='C', **dict.fromkeys(SCALE_KEYS, '3'))['answers']}
+
+    def test_new_students_scale_storage_and_score_independence(self):
+        body = self.web_survey()
+        body['user_id'] = '2班_60_1'
+        body['answers'].update(dict.fromkeys(SCALE_KEYS, '5'))
+        self.assertEqual(self.call('/questionnaire/submit', body)[0], 200)
+        record = self.call('/admin/profile', {'class_no': 2, 'student_no': 60}, 'admin')[1]['data']
+        self.assertTrue(all(record['answers'][k] == '5' for k in SCALE_KEYS))
+        self.assertEqual(record['total'], 100)
+        self.assertEqual(self.call('/auth', {'user_id': body['user_id']})[0], 200)
+        self.assertEqual(self.call('/questionnaire/status', {'user_id': body['user_id'], 'require_version': 'survey-v3-2026-12-13'})[1]['questionnaire_version'], 'survey-v3-2026-12-13')
+
+    def test_new_web_survey_requires_all_scales(self):
+        for key in SCALE_KEYS:
+            body = self.web_survey()
+            del body['answers'][key]
+            self.assertEqual(self.call('/questionnaire/submit', body)[0], 422)
+        self.assertFalse(self.store.data)
 
     def test_web_survey_submit_then_login_without_exposing_grades(self):
         body = self.web_survey()
@@ -231,7 +249,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.assessor.calls, 1)
 
     def test_web_survey_rejects_missing_or_conflicting_answers(self):
-        for override in [{'q11': ''}, {'q3': 'A,B'}, {'q3': 'B,B'}, {'q4': 'E'}, {'q5': None}]:
+        for override in [{'q6': ''}, {'habit1': ''}, {'ai22': '6'}, {'ai1': True}, {'q11': ''}, {'q3': 'A,B'}, {'q3': 'B,B'}, {'q4': 'E'}, {'q5': None}]:
             body = self.web_survey()
             body['answers'].update(override)
             self.assertEqual(self.call('/questionnaire/submit', body)[0], 422)
@@ -448,7 +466,7 @@ class ImportTests(unittest.TestCase):
         self.workbook([row])
         with self.assertRaisesRegex(ValidationError, '公式'):
             read_xlsx(self.path)
-        self.workbook([self.row()[:-2]], FIELDS[:-2])
+        self.workbook([[value for key, value in zip(FIELDS, self.row()) if key != 'q11']], [key for key in FIELDS if key != 'q11'])
         with self.assertRaisesRegex(ValidationError, '缺少列'):
             read_xlsx(self.path)
 

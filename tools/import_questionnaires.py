@@ -17,9 +17,9 @@ import urllib.request
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from backend.profiles.scoring import Questionnaire, ValidationError
+from backend.profiles.scoring import Questionnaire, ValidationError, SCALE_KEYS
 
-FIELDS = ["class_no", "student_no"] + [f"q{i}" for i in range(3, 13)]
+FIELDS = ["class_no", "student_no"] + [f"q{i}" for i in range(3, 12)] + list(SCALE_KEYS)
 REQUIRED = {"class_no", "student_no", "q5", "q7", "q8", "q9", "q10", "q11"}
 
 
@@ -75,7 +75,7 @@ def read_xlsx(path, mapping=None):
                 raise ValidationError(f"第{row_number}行包含公式，请粘贴为值")
             values = {key: cells[i].value for i, key in columns.items()}
             payload = {"class_no": values["class_no"], "student_no": values["student_no"],
-                       "answers": {key: value for key, value in values.items() if key.startswith("q")}}
+                       "answers": {key: value for key, value in values.items() if key.startswith("q") or (key in SCALE_KEYS and value not in (None, ""))}}
             try:
                 questionnaire = Questionnaire.parse(payload)
             except ValidationError as exc:
@@ -103,13 +103,13 @@ def write_template(path):
     sheet.append(FIELDS)
     sheet.freeze_panes = "C2"
     descriptions = {
-        "class_no": "班级1至8", "student_no": "学号1至55", "q3": "用过的AI绘图工具，不计分",
+        "class_no": "班级1至8", "student_no": "学号1至60", "q3": "用过的AI绘图工具，不计分",
         "q4": "使用次数，不计分", "q5": "穿宇航服的猫", "q6": "第5题理由，仅参考不计分",
         "q7": "戴帽子的企鹅", "q8": "AI学画更像哪一种", "q9": "画得几乎一样（选项顺序特殊）",
         "q10": "AI画得好看的原因", "q11": "AI画的画从哪里来（必须保留此列，未作答可空）", "q12": "教AI画鸡蛋（选做，不计分）",
     }
     for cell in sheet[1]:
-        cell.comment = Comment(descriptions[cell.value], "问卷导入说明")
+        cell.comment = Comment(descriptions.get(cell.value, "定稿量表：1很不同意、2不同意、3一般、4同意、5很同意；不计入P等级"), "问卷导入说明")
         sheet.column_dimensions[cell.column_letter].width = 42 if cell.value in ("q6", "q11", "q12") else 20
         if cell.value in ("q5", "q7", "q8", "q9", "q10"):
             rule = DataValidation(type="list", formula1='"A,B,C,D"', allow_blank=True)

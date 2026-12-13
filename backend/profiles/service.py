@@ -9,7 +9,7 @@ import time
 
 from .coze import UpstreamError
 from .scoring import (ENTRY_QUESTIONS, MAIN_BOT_ID, Questionnaire,
-                      ValidationError, identity, needs_model, pending_review, score, score_semantic)
+                      ValidationError, SCALE_KEYS, identity, needs_model, pending_review, score, score_semantic)
 
 
 class HTTPError(Exception):
@@ -80,9 +80,9 @@ class ProfileApplication:
     @staticmethod
     def student_identity(body):
         user_id = body.get('user_id')
-        matched = re.fullmatch(r'([1-8])班_([1-9]|[1-4][0-9]|5[0-5])_1', user_id) if isinstance(user_id, str) else None
+        matched = re.fullmatch(r'([1-8])班_([1-9]|[1-5][0-9]|60)_1', user_id) if isinstance(user_id, str) else None
         if not matched:
-            raise ValidationError('仅支持彩田学校1至8班、1至55号、第1课次')
+            raise ValidationError('仅支持1至8班、1至60号、第1课次')
         return matched.groups()
 
     def questionnaire_status(self, body):
@@ -100,8 +100,10 @@ class ProfileApplication:
         questionnaire = Questionnaire.parse({'class_no': class_no, 'student_no': student_no,
                                             'answers': body.get('answers')}, self.school)
         answers = questionnaire.answers
-        if any(not answers.get(f'q{q}') for q in (3, 4, 5, 7, 8, 9, 10, 11)):
+        if any(not answers.get(f'q{q}') for q in (3, 4, 5, 6, 7, 8, 9, 10, 11)):
             raise ValidationError('请完成必答题；不知道时可以如实选择或填写不知道')
+        if any(key not in answers for key in SCALE_KEYS):
+            raise ValidationError('请完成学习习惯和人工智能看法的全部量表题')
         tools_used = answers['q3'].split(',')
         if (any(x not in 'ABCDE' or len(x) != 1 for x in tools_used)
                 or len(set(tools_used)) != len(tools_used) or ('A' in tools_used and len(tools_used) != 1)
@@ -133,7 +135,7 @@ class ProfileApplication:
 
     def review(self, body):
         class_no = identity(body.get("class_no"), 8, "班级")
-        student_no = identity(body.get("student_no"), 55, "学号")
+        student_no = identity(body.get("student_no"), 60, "学号")
         key = self.learner_key(class_no, student_no)
         old = self.store.get("profiles", key) or self.submission_for_review(key)
         if not old or body.get("source_digest") != old["source_digest"]:
@@ -148,7 +150,7 @@ class ProfileApplication:
 
     def read_profile(self, body):
         class_no = identity(body.get("class_no"), 8, "班级")
-        student_no = identity(body.get("student_no"), 55, "学号")
+        student_no = identity(body.get("student_no"), 60, "学号")
         key = self.learner_key(class_no, student_no)
         record = self.store.get("profiles", key) or self.submission_for_review(key)
         if not record:
@@ -176,9 +178,9 @@ class ProfileApplication:
         user_id = body.get("user_id", "")
         if not isinstance(user_id, str):
             raise ValidationError("学生标识无效")
-        matched = re.fullmatch(r"([1-8])班_([1-9]|[1-4][0-9]|5[0-5])_1", user_id)
+        matched = re.fullmatch(r"([1-8])班_([1-9]|[1-5][0-9]|60)_1", user_id)
         if not matched:
-            raise ValidationError("仅支持彩田学校1至8班、1至55号、第1课次")
+            raise ValidationError("仅支持1至8班、1至60号、第1课次")
         key = self.learner_key(*matched.groups())
         record = self.store.get("profiles", key)
         if not record or record.get("status") != "ready":
@@ -259,7 +261,7 @@ class ProfileApplication:
             if path not in routes:
                 raise HTTPError(404, "NOT_FOUND", "接口不存在")
             result = routes[path](body)
-            return self.response(200, {"data": result}, headers)
+            return self.response(200, {"data": result} | ({'questionnaire_version': 'survey-v3-2026-12-13'} if path.startswith('/questionnaire/') and body.get('require_version') else {}), headers)
         except HTTPError as exc:
             return self.response(exc.status, {"error": {"code": exc.code, "message": exc.message}}, headers)
         except (ValidationError, ValueError, UnicodeDecodeError) as exc:

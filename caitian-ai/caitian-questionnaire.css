@@ -39,3 +39,10 @@
     .questionnaire-actions { padding: 12px 0; }
     .questionnaire-buttons { flex-direction: column-reverse; gap: 8px; }
 }
+
+.questionnaire-panel h3 { margin: 32px 0 16px; color: #205a96; font-size: 20px; }
+.questionnaire-scale .questionnaire-option { display: inline-flex; box-sizing: border-box; width: calc(20% - 5px); margin: 4px 5px 4px 0; padding: 10px 5px; gap: 5px; align-items: center; justify-content: center; }
+.questionnaire-scale .questionnaire-option input { margin: 0; }
+@media (max-width: 540px) {
+    .questionnaire-scale .questionnaire-option { width: calc(33.333% - 5px); flex-direction: column; padding: 10px 4px; }
+}

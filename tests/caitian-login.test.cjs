@@ -81,10 +81,10 @@ test('microphone denial prevents authentication and permits a retry', async () =
 test('invalid identity focuses the first error without opening a questionnaire or requesting access', async () => {
     const p = page({ questionnaire: () => true });
     p.elements.className.value = '';
-    p.elements.studentId.value = '56';
+    p.elements.studentId.value = '61';
     await p.context.startChat();
     assert.equal(p.stats.focus, 'className');
-    assert.match(p.elements['student-error'].textContent, /1–55/);
+    assert.match(p.elements['student-error'].textContent, /1–60/);
     assert.equal(p.stats.survey, undefined);
     assert.equal(p.stats.mic, 0);
     p.elements.className.value = '1';
@@ -145,4 +145,14 @@ test('lesson two still requires microphone permission and invalid lessons cannot
     await p.context.startChat();
     assert.equal(p.stats.focus, 'lesson');
     assert.equal(p.stats.mic, 1);
+});
+
+test('both lessons accept the newly added student numbers through 60', async () => {
+    for (const lesson of ['1', '2']) for (const student of ['56','60']) {
+        const p = page({lesson,questionnaire: () => true});
+        p.elements.studentId.value = student;
+        await p.context.startChat();
+        assert.equal(p.stats.authBody.user_id, `2班_${student}_${lesson}`);
+        assert.equal(p.stats.shown, 1);
+    }
 });

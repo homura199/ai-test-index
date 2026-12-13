@@ -2,7 +2,7 @@
     'use strict';
 
     function createSession(config, userId, language, fetcher = root.fetch.bind(root)) {
-        const identity = /^[1-8]班_([1-9]|[1-4][0-9]|5[0-5])_([12])$/.exec(userId);
+        const identity = /^[1-8]班_([1-9]|[1-5][0-9]|60)_([12])$/.exec(userId);
         if (!identity) {
             throw new Error('Invalid classroom identity');
         }
